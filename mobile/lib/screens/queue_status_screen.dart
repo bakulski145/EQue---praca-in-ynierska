@@ -56,7 +56,7 @@ class _QueueStatusScreenState extends State<QueueStatusScreen> {
       final response = await http.post(
         apiUrl,
         headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'signup_code': widget.scannedToken}),
+        body: jsonEncode({'qr_token': widget.scannedToken.trim()}),
       ).timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 200 || response.statusCode == 201) {
@@ -186,7 +186,7 @@ class _QueueStatusScreenState extends State<QueueStatusScreen> {
     _socketService = QueueSocketService(
       ticketCode: _prawdziwyNumerBiletu!,
       onEvent: _obsluzZdarzenieWs,
-      onOpen: () => _odswiezStanBiletu(),
+      onOpen: () {}//=> _odswiezStanBiletu(),
     )..connect();
   }
 

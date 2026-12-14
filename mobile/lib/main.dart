@@ -40,6 +40,7 @@ class MyApp extends StatelessWidget {
         return MaterialApp(
           title: 'eQue',
           locale: const Locale('pl', 'PL'), // Wymusza polski język jako główny
+          debugShowCheckedModeBanner: false,
       supportedLocales: const [
         Locale('pl', 'PL'), 
       ],

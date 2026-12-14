@@ -66,5 +66,14 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+<string>Aplikacja wymaga dostępu do aparatu, aby skanować kody QR kolejek.</string>
+<key>NSLocalNetworkUsageDescription</key>
+<string>Aplikacja łączy się z lokalnym serwerem eQue podczas testów.</string>
+<key>NSAppTransportSecurity</key>
+<dict>
+    <key>NSAllowsArbitraryLoads</key>
+    <true/>
+</dict>
 </dict>
 </plist>

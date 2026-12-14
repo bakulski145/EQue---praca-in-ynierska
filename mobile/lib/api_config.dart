@@ -14,8 +14,8 @@ class ApiConfig {
     }
   }
 
-  static String get baseUrl => 'http://$_host:8000';
-  static String get wsUrl => 'ws://$_host:8000';
+  static String get baseUrl => 'http://192.168.101.2:8000';
+  static String get wsUrl => 'ws://192.168.101.2:8000';
 
   static String get loginUrl => '$baseUrl/api/v1/auth/login';
   static String get joinQueueUrl => '$baseUrl/api/v1/queue/join';
