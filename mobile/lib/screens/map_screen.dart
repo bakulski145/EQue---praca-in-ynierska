@@ -8,6 +8,7 @@ import '../theme/eque_theme.dart';
 import '../widgets/eque_card.dart';
 import '../widgets/eque_logo.dart';
 import 'settings_screen.dart';
+import '../api_config.dart';
 
 class Placowka {
   final String id;
@@ -57,8 +58,49 @@ class _MapScreenState extends State<MapScreen> {
     _pobierzPlacowkiZAPI();
   }
 
-  Future<void> _pobierzPlacowkiZAPI() async {
+    Future<void> _pobierzPlacowkiZAPI() async {
+    if (ApiConfig.demoMode) {
+      await Future.delayed(const Duration(milliseconds: 300));
+      if (!mounted) return;
+      setState(() {
+        _placowki = [
+          Placowka(
+            id: '1',
+            name: 'Punkt Obsługi Mieszkańców – Centrum',
+            adress: 'ul. Główna 12',
+            pozycja: const LatLng(50.0619, 19.9368),
+            openedWindows: 4,
+          ),
+          Placowka(
+            id: '2',
+            name: 'Przychodnia Zdrowia – Oddział Północ',
+            adress: 'ul. Kwiatowa 5',
+            pozycja: const LatLng(50.0735, 19.9420),
+            openedWindows: 2,
+          ),
+          Placowka(
+            id: '3',
+            name: 'Biuro Obsługi Klienta – Wschód',
+            adress: 'al. Centralna 28',
+            pozycja: const LatLng(50.0580, 19.9610),
+            openedWindows: 3,
+          ),
+          Placowka(
+            id: '4',
+            name: 'Urząd Dzielnicowy – Zachód',
+            adress: 'ul. Parkowa 4',
+            pozycja: const LatLng(50.0645, 19.9150),
+            openedWindows: 5,
+          ),
+        ];
+        _wybranaPlacowka = _placowki.first;
+        _isLoading = false;
+      });
+      return;
+    }
+
     const String apiUrl = 'https://6a351e41f957779fdb3021c8.mockapi.io/locations';
+    // ... dotychczasowy kod try/catch bez zmian
 
     try {
       final response = await http.get(Uri.parse(apiUrl)).timeout(const Duration(seconds: 10));

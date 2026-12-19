@@ -2,6 +2,9 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 
 class ApiConfig {
+
+  static const bool demoMode = true;
+
   static const String localLanIp = '192.168.101.2';
 
   static String get _host {

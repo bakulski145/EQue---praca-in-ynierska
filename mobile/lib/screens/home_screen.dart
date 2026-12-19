@@ -12,6 +12,7 @@ import 'kiosk_login_screen.dart';
 import 'kiosk_qr_screen.dart';
 import 'queue_status_screen.dart';
 import 'settings_screen.dart';
+import '../api_config.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -31,6 +32,13 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _sprawdzTrybKiosku() async {
+    if (ApiConfig.demoMode) {
+      setState(() {
+        _sprawdzanieKiosku = false;
+      });
+      _sprawdzAktywnyBilet();
+      return;
+    }
     final prefs = await SharedPreferences.getInstance();
     final zapisanyToken = prefs.getString(kKioskPairingTokenKey);
     if (!mounted) return;

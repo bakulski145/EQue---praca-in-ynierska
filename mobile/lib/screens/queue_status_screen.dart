@@ -15,6 +15,7 @@ import '../widgets/position_meter.dart';
 import '../widgets/ticket_code.dart';
 import 'settings_screen.dart';
 import 'package:flutter/services.dart';
+import 'dart:async';
 
 class QueueStatusScreen extends StatefulWidget {
   final String scannedToken;
@@ -28,6 +29,7 @@ class QueueStatusScreen extends StatefulWidget {
 
 class _QueueStatusScreenState extends State<QueueStatusScreen> {
   QueueSocketService? _socketService;
+  Timer? _demoTimer;
 
   String? _prawdziwyNumerBiletu;
 
@@ -50,6 +52,32 @@ class _QueueStatusScreenState extends State<QueueStatusScreen> {
   }
 
   Future<void> _dolaczDoKolejki() async {
+    if (ApiConfig.demoMode) {
+      await Future.delayed(const Duration(milliseconds: 500));
+      if (!mounted) return;
+
+      // Opcjonalnie: wpisanie "0000" pozwala przetestować ekran błędu
+      if (widget.scannedToken.trim() == '0000') {
+        setState(() {
+          _errorMessage = 'Nieprawidłowy kod zapisu. Sprawdź kod i spróbuj ponownie.';
+          _isLoading = false;
+        });
+        return;
+      }
+
+      setState(() {
+        _prawdziwyNumerBiletu = 'A-014';
+        _osobyPrzedNami = 3;
+        _poczatkoweOsoby = 4;
+        _szacowanyCzasMinuty = 9;
+        _isLoading = false;
+      });
+
+      await _zapiszAktywnyBilet(_prawdziwyNumerBiletu!);
+      await _poprosOUprawnienia();
+      _uruchomSymulacjeDemo();
+      return;
+    }
     final apiUrl = Uri.parse(ApiConfig.joinQueueUrl);
 
     try {
@@ -98,6 +126,18 @@ class _QueueStatusScreenState extends State<QueueStatusScreen> {
   }
 
   Future<void> _wznowIstniejacyBilet() async {
+    if (ApiConfig.demoMode) {
+      _prawdziwyNumerBiletu = widget.scannedToken;
+      setState(() {
+        _osobyPrzedNami = 2;
+        _poczatkoweOsoby = 4;
+        _szacowanyCzasMinuty = 6;
+        _isLoading = false;
+      });
+      await _poprosOUprawnienia();
+      _uruchomSymulacjeDemo();
+      return;
+    }
     _prawdziwyNumerBiletu = widget.scannedToken;
     final ok = await _odswiezStanBiletu(pokazBladPolaczenia: true);
     if (!ok || !mounted) return;
@@ -190,6 +230,29 @@ class _QueueStatusScreenState extends State<QueueStatusScreen> {
     )..connect();
   }
 
+  void _uruchomSymulacjeDemo() {
+    _demoTimer?.cancel();
+    _demoTimer = Timer.periodic(const Duration(seconds: 8), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+
+      if (_osobyPrzedNami > 1) {
+        final noweOsoby = _osobyPrzedNami - 1;
+        _obsluzZdarzenieWs({
+          'event': 'QUEUE_UPDATE',
+          'queue_position': noweOsoby,
+          'estimated_wait_time_minutes': noweOsoby * 3,
+          'total_in_queue': _poczatkoweOsoby,
+        });
+      } else {
+        timer.cancel();
+        _obsluzZdarzenieWs({'event': 'YOUR_TURN'});
+      }
+    });
+  }
+
   void _obsluzZdarzenieWs(Map<String, dynamic> data) async {
     if (!mounted) return;
     final String event = data['event'] ?? '';
@@ -231,10 +294,11 @@ class _QueueStatusScreenState extends State<QueueStatusScreen> {
   }
 
   @override
-  void dispose() {
-    _socketService?.disconnect();
-    super.dispose();
-  }
+void dispose() {
+  _demoTimer?.cancel();
+  _socketService?.disconnect();
+  super.dispose();
+}
 
   Future<void> _pokazPowiadomienie(int ileOsobZostalo) async {
     const AndroidNotificationDetails androidPlatformChannelSpecifics = AndroidNotificationDetails(
@@ -245,7 +309,8 @@ class _QueueStatusScreenState extends State<QueueStatusScreen> {
       priority: Priority.high,
       color: EQueColors.brand,
     );
-    const NotificationDetails platformChannelSpecifics = NotificationDetails(android: androidPlatformChannelSpecifics);
+    
+    const NotificationDetails platformChannelSpecifics = NotificationDetails(android: androidPlatformChannelSpecifics, iOS: DarwinNotificationDetails());
 
     if (ileOsobZostalo > 0) {
       await flutterLocalNotificationsPlugin.show(
@@ -265,7 +330,7 @@ class _QueueStatusScreenState extends State<QueueStatusScreen> {
   }
 
   Future<void> _anulujBiletNaSerwerze() async {
-    if (_prawdziwyNumerBiletu == null) return;
+    if (ApiConfig.demoMode || _prawdziwyNumerBiletu == null) return;
     try {
       await http.post(
         Uri.parse(ApiConfig.cancelQueueUrl),
@@ -295,7 +360,7 @@ class _QueueStatusScreenState extends State<QueueStatusScreen> {
                 await prefs.remove('aktywny_bilet');
 
                 await _anulujBiletNaSerwerze();
-
+                _demoTimer?.cancel();
                 _socketService?.disconnect();
                 flutterLocalNotificationsPlugin.cancelAll();
 
